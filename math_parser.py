@@ -18,8 +18,7 @@ _REPLACEMENTS = {
 }
 _TAIL_PATTERNS = (
     f'({INPUT_SYMBOL_CLASS})$',
-    r'([a-z]{3})$',
-    r'([а-яё]+)$',
+    r'([a-złа-яё]+)\.?$',
 )
 _HEAD_PATTERNS = (
     f'^({INPUT_SYMBOL_CLASS})\\s*',

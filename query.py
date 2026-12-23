@@ -27,20 +27,14 @@ _PARSER = MathParser()
 
 # (pattern, group order): what counts as the number and what as the currency.
 _AMOUNT_PATTERNS = (
-    # Glued together: "15usd", "1бр.", "100eur"
-    (r'(\d+(?:[.,]\d+)?)([a-z]{3}|[а-яё.]+)', 'num_first'),
-    # "5 долларов", "10.5 евро", "100 dollars"
-    (r'(\d+(?:[.,]\d+)?)\s+([a-zа-яё]+)', 'num_first'),
-    # Short aliases: "1 tg", "5 р", "10 тг"
-    (r'(\d+(?:[.,]\d+)?)\s+([a-zа-яё]{1,3})', 'num_first'),
+    # Match the entire word so "зл" won't match the start of "злых".
+    (r'(\d+(?:[.,]\d+)?)\s*([^\W\d_]+)\b', 'num_first'),
     # "$5", "€10.5"
-    (f'({INPUT_SYMBOL_CLASS})\\s*(\\d+(?:[.,]\\d+)?)', 'sym_first'),
+    (rf'({INPUT_SYMBOL_CLASS})\s*(\d+(?:[.,]\d+)?)', 'sym_first'),
     # "5$", "10.5€"
-    (f'(\\d+(?:[.,]\\d+)?)\\s*({INPUT_SYMBOL_CLASS})', 'num_first'),
+    (rf'(\d+(?:[.,]\d+)?)\s*({INPUT_SYMBOL_CLASS})', 'num_first'),
     # "USD 5"
-    (r'([a-z]{3})\s+(\d+(?:[.,]\d+)?)', 'code_first'),
-    # "5 USD"
-    (r'(\d+(?:[.,]\d+)?)\s+([a-z]{3})', 'num_first'),
+    (r'\b([a-z]{3})\s+(\d+(?:[.,]\d+)?)', 'code_first'),
 )
 
 _RU_NUMBERS = {
@@ -108,20 +102,14 @@ def _parse_amount(text: str) -> Query | None:
         text = re.sub(r'(\d)\s*[kк](?![a-zа-я])', r'\1', text)
 
     for pattern, order in _AMOUNT_PATTERNS:
-        match = re.search(pattern, text)
-        if not match:
-            continue
-        try:
+        # Skip unrelated numbers, e.g. "2 tickets for 100 zł".
+        for match in re.finditer(pattern, text):
+            number, currency_text = match.groups()
             if order in ('sym_first', 'code_first'):
-                currency_text, number = match.group(1), match.group(2)
-            else:
-                number, currency_text = match.group(1), match.group(2)
-            amount = float(normalize_number(number)) * multiplier
-        except ValueError:
-            continue
-        currency = catalog.resolve(currency_text)
-        if currency:
-            return Query(amount, currency)
+                currency_text, number = number, currency_text
+            currency = catalog.resolve(currency_text)
+            if currency:
+                return Query(float(number) * multiplier, currency)
     return None
 
 

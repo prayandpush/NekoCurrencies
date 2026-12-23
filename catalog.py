@@ -79,6 +79,8 @@ ALIASES = {
     'белорусского рубля': 'BYN', 'белорусские рубли': 'BYN', 'белрубль': 'BYN', 'белрублей': 'BYN', 'белрубля': 'BYN',
     'белрубли': 'BYN', 'бр': 'BYN', 'бр.': 'BYN', 'крона': 'CZK', 'крон': 'CZK',
     'вона': 'KRW', 'вон': 'KRW', 'рупия': 'INR', 'рупий': 'INR', 'рупии': 'INR',
+    'зл': 'PLN', 'зл.': 'PLN', 'zł': 'PLN', 'zl': 'PLN', 'złotych': 'PLN',
+    'евриков': 'EUR',
     'злотый': 'PLN', 'злотых': 'PLN', 'злотого': 'PLN', 'злотые': 'PLN', 'злот': 'PLN',
     'злот.': 'PLN', 'форинт': 'HUF', 'форинтов': 'HUF', 'форинта': 'HUF', 'форинты': 'HUF',
     'лира': 'TRY', 'лир': 'TRY', 'лиры': 'TRY', 'реал': 'BRL', 'реалов': 'BRL',
@@ -251,7 +253,7 @@ def resolve(text: str) -> str | None:
     if upper in FIAT or upper in CRYPTO:
         return upper
     # Trim the punctuation to catch endings: 'долларов.' → 'долларов'
-    base = re.sub(r'[^a-zа-яё]', '', text)
+    base = re.sub(r'[^a-złа-яё]', '', text)
     if base in ALIASES:
         return ALIASES[base]
     return None
@@ -263,7 +265,7 @@ def resolve_in_text(text: str) -> str | None:
     for alias, code in _ALIASES_BY_LENGTH:
         if len(alias) == 1:
             continue
-        if re.search(r'(?<![a-zа-яё])' + re.escape(alias) + r'(?![a-zа-яё])', lowered):
+        if re.search(r'(?<![a-złа-яё])' + re.escape(alias) + r'(?![a-złа-яё])', lowered):
             return code
     for symbol_char, code in INPUT_SYMBOLS.items():
         if symbol_char in text:

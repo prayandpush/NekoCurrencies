@@ -6,6 +6,26 @@ from query import Query, normalize_number, parse, words_to_number
 
 
 class TestAmounts:
+    @pytest.mark.parametrize("code,aliases", [
+        ("PLN", "зл зл. zł zl злот złotych"),
+        ("USD", "$ дол долл баксов бакс"),
+        ("EUR", "€ евро евриков"),
+        ("RUB", "₽ р руб рублей"),
+        ("UAH", "₴ грн гривен гривень"),
+    ])
+    @pytest.mark.parametrize("space", ["", " "])
+    def test_currency_in_context(self, code, aliases, space):
+        for alias in aliases.split():
+            amount = f"100{space}{alias}"
+            assert parse(amount) == Query(100, code)
+            assert parse(f"Взял 2 билета за {amount.upper()}, нормально?") == Query(100, code)
+
+    def test_polish_amounts(self):
+        assert parse("Цена 12,50zł!") == Query(12.5, "PLN")
+        assert parse("20 + 5 zł") == Query(25, "PLN")
+        assert parse("100 злых котов") is None
+        assert parse("100 złych decyzji") is None
+
     @pytest.mark.parametrize("text,expected", [
         ("100 долларов", Query(100.0, "USD")),
         ("50.5 евро", Query(50.5, "EUR")),
