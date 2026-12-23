@@ -5,9 +5,10 @@ import logging
 import math
 import os
 import time
+from dataclasses import replace
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, types
-from aiogram.enums import ParseMode
+from aiogram.enums import ChatType, ParseMode
 from aiogram.filters import Command
 from aiogram.types import (
     CallbackQuery,
@@ -384,6 +385,8 @@ async def process_message(message: Message, services: Services, prefs: Preferenc
         request = query.parse(message.text, prefs.processing_mode)
         if request is None:
             return
+        if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+            prefs = replace(prefs, fiat=['PLN', 'USD', 'EUR', 'RUB', 'UAH'], crypto=[])
         response = await conversion.answer(request, prefs, services.rates)
         if response:
             await message.answer(response)

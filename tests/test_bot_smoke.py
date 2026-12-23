@@ -49,7 +49,7 @@ def test_appearance_keyboard_reflects_toggles():
 class FakeRates:
     async def quotes(self, base='USD', required=(), preference='auto'):
         from rates import Quotes
-        rates = {'USD': 1.0, 'EUR': 0.5}
+        rates = {'USD': 1.0, 'EUR': 0.5, 'PLN': 4, 'RUB': 80, 'UAH': 40, 'GBP': 0.8}
         return Quotes(rates, {code: 'fake' for code in rates})
 
     async def close(self):
@@ -106,3 +106,24 @@ async def test_unknown_text_without_currencies_asks_to_pick(services, monkeypatc
 
     assert answers and 'валюты' in answers[0]
     await services.bot.session.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('chat_type', ['group', 'supergroup'])
+async def test_group_currencies_leave_private_selection_intact(services, monkeypatch, chat_type):
+    answers = []
+
+    async def fake_answer(self, text, **kwargs):
+        answers.append(text)
+
+    monkeypatch.setattr(Message, 'answer', fake_answer)
+    user = User(id=44, is_bot=False, first_name='T')
+    chat = Chat(id=-1, type=chat_type)
+    message = Message(message_id=3, date=0, chat=chat, from_user=user, text='100 GBP')
+    await services.dp.feed_update(services.bot, Update(update_id=3, message=message))
+    await services.bot.session.close()
+
+    assert len(answers) == 1
+    for code in ('PLN', 'USD', 'EUR', 'RUB', 'UAH'):
+        assert code in answers[0]
+    assert services.db.preferences(user.id).selected == []
