@@ -83,7 +83,7 @@ class ContextMiddleware(BaseMiddleware):
 # ── Rate limit middleware ──────────────────────────────────
 
 class RateLimitMiddleware(BaseMiddleware):
-    """At most one request per user per RATE_LIMIT_PERIOD seconds."""
+    """Limit private requests while allowing consecutive group messages."""
 
     def __init__(self, period: float = RATE_LIMIT_PERIOD):
         self.period = period
@@ -91,6 +91,8 @@ class RateLimitMiddleware(BaseMiddleware):
 
     async def __call__(self, handler, event, data):
         user = getattr(event, "from_user", None)
+        if event.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+            return await handler(event, data)
         if user is not None and user.id not in ADMIN_IDS:
             now = time.monotonic()
             self._last = {
@@ -386,7 +388,7 @@ async def process_message(message: Message, services: Services, prefs: Preferenc
         if request is None:
             return
         if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
-            prefs = replace(prefs, fiat=['PLN', 'USD', 'EUR', 'RUB', 'UAH'], crypto=[])
+            prefs = replace(prefs, fiat=['PLN', 'USD', 'EUR', 'RUB', 'UAH', 'CZK'], crypto=[])
         response = await conversion.answer(request, prefs, services.rates)
         if response:
             await message.answer(response)

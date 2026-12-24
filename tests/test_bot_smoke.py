@@ -49,7 +49,7 @@ def test_appearance_keyboard_reflects_toggles():
 class FakeRates:
     async def quotes(self, base='USD', required=(), preference='auto'):
         from rates import Quotes
-        rates = {'USD': 1.0, 'EUR': 0.5, 'PLN': 4, 'RUB': 80, 'UAH': 40, 'GBP': 0.8}
+        rates = {'USD': 1.0, 'EUR': 0.5, 'PLN': 4, 'RUB': 80, 'UAH': 40, 'GBP': 0.8, 'CZK': 22}
         return Quotes(rates, {code: 'fake' for code in rates})
 
     async def close(self):
@@ -124,6 +124,26 @@ async def test_group_currencies_leave_private_selection_intact(services, monkeyp
     await services.bot.session.close()
 
     assert len(answers) == 1
-    for code in ('PLN', 'USD', 'EUR', 'RUB', 'UAH'):
+    for code in ('PLN', 'USD', 'EUR', 'RUB', 'UAH', 'CZK'):
         assert code in answers[0]
     assert services.db.preferences(user.id).selected == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('chat_type', ['group', 'supergroup'])
+async def test_consecutive_group_messages(services, monkeypatch, chat_type):
+    answers = []
+
+    async def fake_answer(self, text, **kwargs):
+        answers.append((self.message_id, text))
+
+    monkeypatch.setattr(Message, 'answer', fake_answer)
+    user = User(id=45, is_bot=False, first_name='T')
+    chat = Chat(id=-2, type=chat_type)
+    for i, text in enumerate(['привет', 'как дела?', '100 Kč', '50 грн', '50 грн'], 1):
+        message = Message(message_id=i, date=0, chat=chat, from_user=user, text=text)
+        await services.dp.feed_update(services.bot, Update(update_id=i, message=message))
+    await services.bot.session.close()
+
+    assert [i for i, _ in answers] == [3, 4, 5]
+    assert all('CZK' in text and 'UAH' in text for _, text in answers)

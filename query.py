@@ -97,9 +97,9 @@ def _parse_amount(text: str) -> Query | None:
     if re.search(r'\d\s*[kк]{2}', text):
         multiplier = 1_000_000
         text = re.sub(r'(\d)\s*[kк]{2}', r'\1', text)
-    elif re.search(r'\d\s*[kк](?![a-zа-я])', text):
+    elif re.search(r'\d\s*[kк](?![^\W\d_])', text):
         multiplier = 1_000
-        text = re.sub(r'(\d)\s*[kк](?![a-zа-я])', r'\1', text)
+        text = re.sub(r'(\d)\s*[kк](?![^\W\d_])', r'\1', text)
 
     for pattern, order in _AMOUNT_PATTERNS:
         # Skip unrelated numbers, e.g. "2 tickets for 100 zł".

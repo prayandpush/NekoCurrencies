@@ -12,6 +12,7 @@ class TestAmounts:
         ("EUR", "€ евро евриков"),
         ("RUB", "₽ р руб рублей"),
         ("UAH", "₴ грн гривен гривень"),
+        ("CZK", "крона кроны крон кр Kč CZK"),
     ])
     @pytest.mark.parametrize("space", ["", " "])
     def test_currency_in_context(self, code, aliases, space):
